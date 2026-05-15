@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-
-import mongoose from "mongoose";
 import { client } from "@/libs/pg-client";
 
 export const GET = async (
@@ -50,22 +48,17 @@ export const PUT = async (
       { status: 404 },
     );
   }
-
-  const updatingItem = await client.query("SELECT * FROM todos WHERE id = $1", [
-    id,
-  ]);
-
-  await client.query(
-    "update todos set id=$1, name=$2, checked=false",
-    [id, name, checked],
+  const updatingItem = await client.query(
+    "update todos set name=$1, checked=$2 where id=$3, returning *",
+    [name, checked ?? false, id],
     // { _id: id },
     // {
     //   ...(name !== undefined && { name }),
     //   ...(checked !== undefined && { checked }),
     // },
   );
-  if (!updatingItem) {
+  if (updatingItem.rows.length === 0) {
     return NextResponse.json({ message: "Todo not found" }, { status: 404 });
   }
-  return NextResponse.json({ message: "Updated successfully" });
+  return NextResponse.json(updatingItem.rows[0]);
 };
